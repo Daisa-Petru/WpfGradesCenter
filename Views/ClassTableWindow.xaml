@@ -1,0 +1,161 @@
+<Window x:Class="WpfGradesCenter.Views.ClassTableWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Height="600" Width="1000"
+        MinHeight="360" MinWidth="500"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushGrayLight}">
+
+    <Window.Resources>
+
+        <!-- Two-line column header with an edit button -->
+        <DataTemplate x:Key="GradeColHeaderTemplate">
+            <Button Command="{Binding EditCommand}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="4 3"
+                    Cursor="Hand"
+                    ToolTip="Click to edit this column"
+                    FocusVisualStyle="{x:Null}">
+                <StackPanel>
+                    <TextBlock Text="{Binding DisplayLine1}"
+                               FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
+                               Foreground="{StaticResource BrushText}"/>
+                    <TextBlock Text="{Binding DisplayLine2}"
+                               FontSize="{StaticResource FontSizeXSmall}" Foreground="{StaticResource BrushForegroundMuted}"/>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <!-- DataGrid column header style -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background"     Value="{StaticResource BrushGrayLighter}"/>
+            <Setter Property="Padding"        Value="6 4"/>
+            <Setter Property="BorderBrush"    Value="{StaticResource BrushBorderDark}"/>
+            <Setter Property="BorderThickness" Value="0 0 1 1"/>
+            <Setter Property="MinHeight"      Value="50"/>
+        </Style>
+
+        <!-- DataGrid cell style -->
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushBlueLight}"/>
+                    <Setter Property="Foreground" Value="{StaticResource BrushBlueDark}"/>
+                </Trigger>
+                <Trigger Property="IsEditing" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushBlueLighter}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- DataGrid row style (alternating) -->
+        <Style TargetType="DataGridRow">
+            <Setter Property="Height" Value="34"/>
+            <Style.Triggers>
+                <Trigger Property="AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="{StaticResource BrushGrayLight}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+    </Window.Resources>
+
+    <DockPanel>
+
+        <!--  Header bar ─ -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource BrushPrimary}" Padding="16 10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           x:Name="TitleLabel"
+                           Foreground="{StaticResource BrushWhite}"
+                           FontSize="{StaticResource FontSizeMedium}" FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+
+                <Button Grid.Column="1"
+                        Content="Distribution"
+                        Margin="0 0 8 0"
+                        Padding="{StaticResource PaddingButtonSmall}" FontSize="{StaticResource FontSizeSmall}"
+                        Background="{StaticResource BrushPurple}" Foreground="{StaticResource BrushWhite}"
+                        BorderThickness="0" Cursor="Hand"
+                        Click="DistributionButton_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPurpleDark}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Content="+ Add Column"
+                        Padding="{StaticResource PaddingButtonSmall}" FontSize="{StaticResource FontSizeSmall}"
+                        Background="{StaticResource BrushGreen}" Foreground="{StaticResource BrushWhite}"
+                        BorderThickness="0" Cursor="Hand"
+                        Click="AddColumnButton_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushGreenDark}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!--  Data grid  -->
+        <DataGrid x:Name="GradesGrid"
+                  FrozenColumnCount="1"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserSortColumns="False"
+                  CanUserResizeRows="False"
+                  SelectionMode="Single"
+                  SelectionUnit="Cell"
+                  AlternationCount="2"
+                  GridLinesVisibility="Vertical"
+                  HeadersVisibility="Column"
+                  RowHeaderWidth="0"
+                  VerticalGridLinesBrush="{StaticResource BrushBorder}"
+                  BorderBrush="{StaticResource BrushBorderDark}"
+                  BorderThickness="1"
+                  Background="{StaticResource BrushWhite}"
+                  CellEditEnding="GradesGrid_CellEditEnding"/>
+
+    </DockPanel>
+</Window>

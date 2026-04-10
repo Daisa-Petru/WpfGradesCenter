@@ -1,0 +1,55 @@
+<Window x:Class="WpfGradesCenter.Views.PlaceholderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Height="260" Width="420"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BrushGrayLight}">
+
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="320">
+
+        <TextBlock x:Name="RoleLabel"
+                   FontSize="18" FontWeight="SemiBold"
+                   Foreground="{StaticResource BrushText}"
+                   HorizontalAlignment="Center"
+                   Margin="0 0 0 8"/>
+
+        <TextBlock Text="Login successful. Full screen coming in a future phase."
+                   FontSize="13" Foreground="{StaticResource BrushGrayDark}"
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Center"
+                   TextAlignment="Center"
+                   Margin="0 0 0 28"/>
+
+        <Button Content="Log Out"
+                Padding="0 10" Width="160"
+                FontSize="13" FontWeight="SemiBold"
+                Background="{StaticResource BrushGrayDark}" Foreground="{StaticResource BrushWhite}"
+                BorderThickness="0"
+                Cursor="Hand"
+                Click="LogoutButton_Click">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}"
+                                        CornerRadius="4"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource BrushGrayDarker}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Button.Style>
+        </Button>
+
+    </StackPanel>
+</Window>

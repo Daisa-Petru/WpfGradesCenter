@@ -1,0 +1,82 @@
+<Window x:Class="WpfGradesCenter.Views.GradeHeaderDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Height="320" Width="380"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushGrayLight}">
+
+    <StackPanel Margin="24 20">
+
+        <!-- Fields -->
+        <TextBlock Text="Description" FontSize="12" Foreground="{StaticResource BrushGrayDarker}" Margin="0 0 0 4"/>
+        <TextBox x:Name="DescBox" FontSize="13" Padding="8 5"
+                 BorderBrush="{StaticResource BrushBorderDark}" BorderThickness="1" Background="{StaticResource BrushWhite}"/>
+
+        <TextBlock Text="Date (yyyy-MM-dd)" FontSize="12" Foreground="{StaticResource BrushGrayDarker}" Margin="0 12 0 4"/>
+        <TextBox x:Name="DateBox" FontSize="13" Padding="8 5"
+                 BorderBrush="{StaticResource BrushBorderDark}" BorderThickness="1" Background="{StaticResource BrushWhite}"/>
+
+        <TextBlock Text="Weight (0 – 1)" FontSize="12" Foreground="{StaticResource BrushGrayDarker}" Margin="0 12 0 4"/>
+        <TextBox x:Name="WeightBox" FontSize="13" Padding="8 5"
+                 BorderBrush="{StaticResource BrushBorderDark}" BorderThickness="1" Background="{StaticResource BrushWhite}"/>
+
+        <!-- Error -->
+        <TextBlock x:Name="ErrorText"
+                   Foreground="#DC2626" FontSize="12"
+                   TextWrapping="Wrap"
+                   Margin="0 10 0 0"
+                   Visibility="Collapsed"/>
+
+        <!-- Buttons -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 16 0 0">
+            <Button Content="Cancel" Width="80" Padding="0 7" Margin="0 0 8 0"
+                    Background="{StaticResource BrushGrayMidDark}" Foreground="{StaticResource BrushWhite}" BorderThickness="0"
+                    Cursor="Hand" Click="CancelButton_Click">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                            CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushGrayDark}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="OK" Width="80" Padding="0 7"
+                    Background="{StaticResource BrushBlueLightest}" Foreground="{StaticResource BrushWhite}" BorderThickness="0"
+                    Cursor="Hand" Click="OkButton_Click">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                            CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushBlueDarkest}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </StackPanel>
+
+    </StackPanel>
+</Window>
