@@ -4,7 +4,7 @@ namespace WpfGradesCenter.Repositories
 {
     public interface IUserRepository
     {
-        User? GetUserByEmail(string email);
-        IReadOnlyList<string> GetStudentEmailsBySubject(Guid subjectId);
+        Task<User?> GetUserByEmail(string email);
+        Task<IReadOnlyList<string>> GetStudentEmailsBySubject(Guid subjectId);
     }
 }

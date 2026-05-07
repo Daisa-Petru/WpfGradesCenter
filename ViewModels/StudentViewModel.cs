@@ -1,5 +1,4 @@
 using WpfGradesCenter.Models;
-using WpfGradesCenter.Repositories;
 
 namespace WpfGradesCenter.ViewModels
 {
@@ -14,35 +13,37 @@ namespace WpfGradesCenter.ViewModels
         /// </summary>
         public event Action<DistributionState>? DistributionRequested;
 
-        public StudentViewModel()
+        private StudentViewModel(string name, IReadOnlyList<YearState> years)
         {
-            var student   = (Student)UserSession.CurrentUser!;
-            StudentName   = student.Name;
-
-            var gradeRepo = UserSession.GradeRepository;
-            var userRepo  = UserSession.UserRepository;
-            var allGrades = gradeRepo.GetGradesByStudent(student.Email);
-
-            Action<DistributionState> onDist = s => DistributionRequested?.Invoke(s);
-
-            var subjectStates = student.Subjects
-                .Select(s => BuildSubjectState(s, allGrades, gradeRepo, userRepo, onDist))
-                .ToList();
-
-            Years = subjectStates
-                .GroupBy(s => s.Year)
-                .OrderByDescending(g => g.Key)
-                .Select(g => BuildYearState(g.Key, g.ToList(), gradeRepo, student, onDist))
-                .ToList();
+            StudentName = name;
+            Years       = years;
         }
 
-        //  Builders 
+        public static async Task<StudentViewModel> CreateAsync()
+        {
+            var student   = (Student)UserSession.CurrentUser!;
+            var allGrades = await UserSession.GradeRepository.GetGradesByStudent(student.Email);
 
-        private static SubjectState BuildSubjectState(
+            // Late-bound reference: closures capture vmRef; it is set before any command fires.
+            StudentViewModel? vmRef = null;
+            Action<DistributionState> onDist = s => vmRef!.DistributionRequested?.Invoke(s);
+
+            var subjectStates = new List<SubjectState>();
+            foreach (var subject in student.Subjects)
+                subjectStates.Add(await BuildSubjectStateAsync(subject, allGrades, onDist));
+
+            var years = new List<YearState>();
+            foreach (var g in subjectStates.GroupBy(s => s.Year).OrderByDescending(g => g.Key))
+                years.Add(await BuildYearStateAsync(g.Key, g.ToList(), student, onDist));
+
+            var vm = new StudentViewModel(student.Name, years);
+            vmRef = vm;
+            return vm;
+        }
+
+        private static async Task<SubjectState> BuildSubjectStateAsync(
             Subject subject,
             IReadOnlyList<GradeEntry> allGrades,
-            IGradeRepository gradeRepo,
-            IUserRepository  userRepo,
             Action<DistributionState> onDistribution)
         {
             var subjectGrades = allGrades
@@ -51,14 +52,14 @@ namespace WpfGradesCenter.ViewModels
                 .ToList();
 
             double finalGrade  = Math.Min(10.0, subjectGrades.Sum(g => g.Grade * g.Weight));
-            string teacherName = userRepo.GetUserByEmail(
-                                     subjectGrades.FirstOrDefault()?.TeacherEmail ?? string.Empty)
+            string teacherName = (await UserSession.UserRepository.GetUserByEmail(
+                                      subjectGrades.FirstOrDefault()?.TeacherEmail ?? string.Empty))
                                  ?.Name ?? "Unknown";
 
             var gradeRows        = subjectGrades
                 .Select(g => new GradeRowState(g.Grade, g.Description, g.Date, g.Weight))
                 .ToList();
-            var allStudentFinals = gradeRepo.GetFinalGradesBySubject(subject.Id);
+            var allStudentFinals = await UserSession.GradeRepository.GetFinalGradesBySubject(subject.Id);
 
             return new SubjectState(
                 subject.Title, teacherName, subject.Year, subject.Credits,
@@ -66,16 +67,16 @@ namespace WpfGradesCenter.ViewModels
                 onDistribution);
         }
 
-        private static YearState BuildYearState(
+        private static async Task<YearState> BuildYearStateAsync(
             int year,
             List<SubjectState> subjects,
-            IGradeRepository gradeRepo,
             Student student,
             Action<DistributionState> onDistribution)
         {
-            double yearAverage      = Math.Min(10.0, subjects.Sum(s => s.FinalGrade * s.Credits) / 60.0);
+            double yearAverage       = Math.Min(10.0, subjects.Sum(s => s.FinalGrade * s.Credits) / 60.0);
             var    yearSubjectModels = student.Subjects.Where(s => s.Year == year).ToList();
-            var    yearDist          = gradeRepo.GetFinalYearGradesByGroupPrefix(student.Group, yearSubjectModels);
+            var    yearDist          = await UserSession.GradeRepository
+                                           .GetFinalYearGradesByGroupPrefix(student.Group, yearSubjectModels);
 
             return new YearState(year, yearAverage, subjects, yearDist, yearAverage, onDistribution);
         }

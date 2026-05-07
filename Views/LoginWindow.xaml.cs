@@ -17,14 +17,13 @@ namespace WpfGradesCenter.Views
             DataContext = _vm;
         }
 
-        private void LoginButton_Click(object sender, RoutedEventArgs e) =>
-            _vm.TryLogin(PasswordBox.Password);
+        private async void LoginButton_Click(object sender, RoutedEventArgs e) =>
+            await _vm.TryLoginAsync(PasswordBox.Password);
 
-        // Allow pressing Enter in either field to submit
-        private void InputBox_KeyDown(object sender, KeyEventArgs e)
+        private async void InputBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
-                _vm.TryLogin(PasswordBox.Password);
+                await _vm.TryLoginAsync(PasswordBox.Password);
         }
 
         private void OnLoginSucceeded(object? sender, User user)

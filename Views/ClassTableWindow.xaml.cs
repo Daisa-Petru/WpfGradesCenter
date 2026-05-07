@@ -17,12 +17,12 @@ namespace WpfGradesCenter.Views
             InitializeComponent();
             _vm = vm;
 
-            //  Wire ViewModel events ─
-            _vm.AddColumnRequested += OnAddColumnRequested;
+            //  Wire ViewModel events
+            _vm.AddColumnRequested  += OnAddColumnRequested;
             _vm.EditColumnRequested += OnEditColumnRequested;
-            _vm.ColumnsChanged += OnColumnsChanged;
+            _vm.ColumnsChanged      += OnColumnsChanged;
 
-            //  Set up DataGrid ─
+            //  Set up DataGrid
             GradesGrid.ItemsSource = _vm.Students;
             BuildColumns();
 
@@ -30,7 +30,7 @@ namespace WpfGradesCenter.Views
             Title = $"GradesCenter — {_vm.SubjectTitle}";
         }
 
-        //  Column building ─
+        //  Column building
 
         private void BuildColumns()
         {
@@ -57,7 +57,7 @@ namespace WpfGradesCenter.Views
             });
 
             // 2. Final grade column (read-only, amber — always first after Student)
-            var amberBrush = (SolidColorBrush)FindResource("BrushAmber");
+            var amberBrush     = (SolidColorBrush)FindResource("BrushAmber");
             var amberDarkBrush = (SolidColorBrush)FindResource("BrushAmberDark");
 
             var finalHeaderStyle = new Style(typeof(DataGridColumnHeader),
@@ -113,9 +113,9 @@ namespace WpfGradesCenter.Views
             GradesGrid.FrozenColumnCount = 2;
         }
 
-        //  CellEditEnding: validate + commit ─
+        //  CellEditEnding: validate + commit
 
-        private void GradesGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        private async void GradesGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
             if (e.EditAction != DataGridEditAction.Commit) return;
             if (e.EditingElement is not TextBox tb) return;
@@ -123,7 +123,7 @@ namespace WpfGradesCenter.Views
             int colIndex = e.Column.DisplayIndex - 2;  // -2 accounts for frozen Student + Final columns
             if (colIndex < 0) return;                  // Student or Final col — both are read-only
 
-            var row = (StudentGradeRow)e.Row.Item;
+            var row  = (StudentGradeRow)e.Row.Item;
             var cell = row[colIndex];
             if (cell is null) { e.Cancel = true; return; }
 
@@ -131,7 +131,7 @@ namespace WpfGradesCenter.Views
             if (double.TryParse(input, NumberStyles.Any, CultureInfo.InvariantCulture, out double val)
                 && val >= 0 && val <= 10)
             {
-                _vm.CommitGrade(cell.GradeId, val);
+                await _vm.CommitGradeAsync(cell.GradeId, val);
                 cell.Text = val.ToString("F2");
                 tb.Text = cell.Text;  // normalise display (e.g. "7" → "7.00")
             }
@@ -142,46 +142,47 @@ namespace WpfGradesCenter.Views
             }
         }
 
-        //  Button handlers ─
+        //  Button handlers
 
-        private void DistributionButton_Click(object sender, RoutedEventArgs e)
+        private async void DistributionButton_Click(object sender, RoutedEventArgs e)
         {
-            var win = new DistributionWindow(_vm.GetDistributionState()) { Owner = this };
+            var state = await _vm.GetDistributionStateAsync();
+            var win   = new DistributionWindow(state) { Owner = this };
             win.ShowDialog();
         }
 
         private void AddColumnButton_Click(object sender, RoutedEventArgs e) =>
             OnAddColumnRequested();
 
-        //  Column add / edit ─
+        //  Column add / edit
 
-        private void OnAddColumnRequested()
+        private async void OnAddColumnRequested()
         {
             var dlg = new GradeHeaderDialog(null) { Owner = this };
             if (dlg.ShowDialog() == true && dlg.Result is not null)
-                _vm.ApplyNewColumn(dlg.Result);
+                await _vm.ApplyNewColumnAsync(dlg.Result);
         }
 
-        private void OnEditColumnRequested(ColumnHeaderState header)
+        private async void OnEditColumnRequested(ColumnHeaderState header)
         {
             var current = new GradeHeaderData(header.Date, header.Description, header.Weight);
-            var dlg = new GradeHeaderDialog(current) { Owner = this };
+            var dlg     = new GradeHeaderDialog(current) { Owner = this };
             if (dlg.ShowDialog() == true && dlg.Result is not null)
-                _vm.ApplyColumnEdit(header, dlg.Result);
+                await _vm.ApplyColumnEditAsync(header, dlg.Result);
         }
 
-        //  ColumnsChanged: defer BuildColumns to next Dispatcher frame ─
+        //  ColumnsChanged: defer BuildColumns to next Dispatcher frame
 
         private void OnColumnsChanged() =>
             Dispatcher.InvokeAsync(BuildColumns);
 
-        //  Cleanup ─
+        //  Cleanup
 
         protected override void OnClosed(EventArgs e)
         {
-            _vm.AddColumnRequested -= OnAddColumnRequested;
+            _vm.AddColumnRequested  -= OnAddColumnRequested;
             _vm.EditColumnRequested -= OnEditColumnRequested;
-            _vm.ColumnsChanged -= OnColumnsChanged;
+            _vm.ColumnsChanged      -= OnColumnsChanged;
             base.OnClosed(e);
         }
     }

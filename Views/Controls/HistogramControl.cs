@@ -6,10 +6,10 @@ namespace WpfGradesCenter.Views.Controls
 {
     /// <summary>
     /// Draws a grade-distribution chart using a box-kernel density estimate:
-    ///   h(x) = count of grades g where |x − g| ≤ Radius
+    ///   h(x) = count of grades g where |x − g| < Radius
     ///
     /// The resulting function is piecewise-constant.  Its breakpoints are exactly
-    /// { g − Radius } ∪ { g + Radius } for every grade g, so we sample the
+    /// { g − Radius } U { g + Radius } for every grade g, so we sample the
     /// midpoint of each interval and connect the heights as a filled step polygon.
     ///
     /// This degenerates to a classical histogram when all grades are spaced
@@ -55,7 +55,7 @@ namespace WpfGradesCenter.Views.Controls
             set { _studentGrade = value; InvalidateVisual(); }
         }
 
-        //  Constructor ─
+        //  Constructor 
         public HistogramControl()
         {
             _fillBrush   = MakeFrozenBrush(0x93, 0xC5, 0xFD, 0xCC); // semi-transparent blue
@@ -70,7 +70,7 @@ namespace WpfGradesCenter.Views.Controls
             SizeChanged += (_, _) => InvalidateVisual();
         }
 
-        //  Rendering ─
+        //  Rendering
         protected override void OnRender(DrawingContext dc)
         {
             double w  = ActualWidth;
@@ -92,7 +92,7 @@ namespace WpfGradesCenter.Views.Controls
                 return;
             }
 
-            //  Compute box-kernel step function ─
+            //  Compute box-kernel step function
             var (stepXs, stepHeights) = ComputeKdeSteps(grades);
 
             int maxHeight = stepHeights.Count > 0 ? stepHeights.Max() : 1;
@@ -146,7 +146,7 @@ namespace WpfGradesCenter.Views.Controls
             geo.Freeze();
             dc.DrawGeometry(_fillBrush, _strokePen, geo);
 
-            //  Axes (drawn on top of the polygon) ─
+            //  Axes (drawn on top of the polygon)
             dc.DrawLine(_axisPen,
                 new Point(MarginLeft, MarginTop),
                 new Point(MarginLeft, MarginTop + ph));
@@ -186,7 +186,7 @@ namespace WpfGradesCenter.Views.Controls
 
         /// <summary>
         /// Computes the piecewise-constant step function:
-        ///   h(x) = |{ g : |x − g| ≤ Radius }|
+        ///   h(x) = |{ g : |x − g| < Radius }|
         ///
         /// Returns parallel lists:
         ///   stepXs      — sorted breakpoints (length N+1)

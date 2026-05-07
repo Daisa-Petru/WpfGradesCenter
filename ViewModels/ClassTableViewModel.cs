@@ -7,7 +7,7 @@ using WpfGradesCenter.Models;
 
 namespace WpfGradesCenter.ViewModels
 {
-    //  One clickable column header 
+    //  One clickable column header
 
     public class ColumnHeaderState : INotifyPropertyChanged
     {
@@ -50,7 +50,7 @@ namespace WpfGradesCenter.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     }
 
-    //  One editable grade cell ─
+    //  One editable grade cell
 
     public class GradeCell
     {
@@ -64,7 +64,7 @@ namespace WpfGradesCenter.ViewModels
         }
     }
 
-    //  One student row in the class table 
+    //  One student row in the class table
 
     public class StudentGradeRow : INotifyPropertyChanged
     {
@@ -115,7 +115,7 @@ namespace WpfGradesCenter.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     }
 
-    //  Class table ViewModel ─
+    //  Class table ViewModel
 
     public class ClassTableViewModel
     {
@@ -131,20 +131,18 @@ namespace WpfGradesCenter.ViewModels
 
         public ICommand AddColumnCommand { get; }
 
-        //  Events (View subscribes) 
+        //  Events (View subscribes)
         public event Action<ColumnHeaderState>? EditColumnRequested;
         public event Action? AddColumnRequested;
         public event Action? ColumnsChanged;
 
-        public ClassTableViewModel(Subject subject, string teacherEmail)
+        private ClassTableViewModel(Subject subject, string teacherEmail,
+            IReadOnlyList<GradeEntry> allEntries, IReadOnlyList<Student> students)
         {
-            _subject = subject;
-            SubjectId = subject.Id;
+            _subject     = subject;
+            SubjectId    = subject.Id;
             SubjectTitle = subject.Title;
             TeacherEmail = teacherEmail;
-
-            //  Build column headers from existing grade data ─
-            var allEntries = UserSession.GradeRepository.GetPartialGradesBySubject(SubjectId);
 
             var headerGroups = allEntries
                 .GroupBy(e => (e.Date, e.Description, e.Weight))
@@ -155,12 +153,7 @@ namespace WpfGradesCenter.ViewModels
                 headerGroups.Select(g =>
                     new ColumnHeaderState(g.Key.Date, g.Key.Description, g.Key.Weight, OnEditRequested)));
 
-            //  Build student rows 
-            var studentEmails = UserSession.UserRepository.GetStudentEmailsBySubject(SubjectId);
-            Students = studentEmails
-                .Select(e => UserSession.UserRepository.GetUserByEmail(e))
-                .OfType<Student>()
-                .OrderBy(s => s.Name)
+            Students = students
                 .Select(student =>
                 {
                     var cells = Headers.Select((header, _) =>
@@ -171,7 +164,6 @@ namespace WpfGradesCenter.ViewModels
                             string.Equals(e.Description, header.Description, StringComparison.OrdinalIgnoreCase) &&
                             Math.Abs(e.Weight - header.Weight) < 1e-9);
 
-                        // Always create a non-null GradeCell (fall back to 0 if somehow missing)
                         return entry is not null
                             ? new GradeCell(entry.Id, entry.Grade)
                             : new GradeCell(-1, 0.0);
@@ -184,16 +176,25 @@ namespace WpfGradesCenter.ViewModels
             AddColumnCommand = new RelayCommand(() => AddColumnRequested?.Invoke());
         }
 
-        //  Repository operations ─
-
-        public void CommitGrade(int gradeId, double newValue)
+        public static async Task<ClassTableViewModel> CreateAsync(Subject subject, string teacherEmail)
         {
-            if (gradeId < 0) return;   // placeholder cell (no real entry)
-            var entry = UserSession.GradeRepository.GetGradeById(gradeId);
-            if (entry is null) return;
-            UserSession.GradeRepository.UpdateGradeEntry(entry.WithGrade(newValue));
+            var allEntries    = await UserSession.GradeRepository.GetPartialGradesBySubject(subject.Id);
+            var studentEmails = await UserSession.UserRepository.GetStudentEmailsBySubject(subject.Id);
+            var resolved      = await Task.WhenAll(
+                studentEmails.Select(e => UserSession.UserRepository.GetUserByEmail(e)));
+            var students      = resolved.OfType<Student>().OrderBy(s => s.Name).ToList();
+            return new ClassTableViewModel(subject, teacherEmail, allEntries, students);
+        }
 
-            // Keep the in-memory cell text consistent, then refresh the Final column
+        //  Repository operations
+
+        public async Task CommitGradeAsync(int gradeId, double newValue)
+        {
+            if (gradeId < 0) return;
+            var entry = await UserSession.GradeRepository.GetGradeById(gradeId);
+            if (entry is null) return;
+            await UserSession.GradeRepository.UpdateGradeEntry(entry.WithGrade(newValue));
+
             foreach (var row in Students)
                 for (int i = 0; i < Headers.Count; i++)
                 {
@@ -207,58 +208,42 @@ namespace WpfGradesCenter.ViewModels
                 }
         }
 
-        /// <summary>
-        /// Edits an existing column header in-place.
-        /// Uses INPC on <see cref="ColumnHeaderState"/> 
-        /// </summary>
-        public void ApplyColumnEdit(ColumnHeaderState header, GradeHeaderData newData)
+        public async Task ApplyColumnEditAsync(ColumnHeaderState header, GradeHeaderData newData)
         {
-            var entries = UserSession.GradeRepository.GetGradesByHeader(
+            var entries = await UserSession.GradeRepository.GetGradesByHeader(
                 SubjectId, header.Date, header.Description, header.Weight);
 
             foreach (var e in entries)
-                UserSession.GradeRepository.UpdateGradeEntry(
+                await UserSession.GradeRepository.UpdateGradeEntry(
                     e.WithHeader(newData.Date, newData.Description, newData.Weight));
 
-            // Mutate in-place
-            header.Date = newData.Date;
+            header.Date        = newData.Date;
             header.Description = newData.Description;
-            header.Weight = newData.Weight;
+            header.Weight      = newData.Weight;
         }
 
-        /// <summary>
-        /// Adds a new grade column.  Creates repository entries for every student,
-        /// appends a cell to every row, then fires <see cref="ColumnsChanged"/> so
-        /// the View can rebuild its DataGrid columns.
-        /// </summary>
-        public void ApplyNewColumn(GradeHeaderData data)
+        public async Task ApplyNewColumnAsync(GradeHeaderData data)
         {
-            var studentEmails = UserSession.UserRepository.GetStudentEmailsBySubject(SubjectId);
-
-            // Insert grade entries and collect new GradeCells in student-name order
-            // (must match the order of Students so indices stay aligned)
             var cellsByEmail = new Dictionary<string, GradeCell>(StringComparer.OrdinalIgnoreCase);
-            foreach (var email in studentEmails)
+            foreach (var row in Students)
             {
-                var entry = new GradeEntry(0, email, TeacherEmail, _subject, 0.0,
-                    data.Date, data.Description, data.Weight);
-                var inserted = UserSession.GradeRepository.InsertGradeEntry(entry);
-                cellsByEmail[email] = new GradeCell(inserted.Id, 0.0);
+                var entry    = new GradeEntry(0, row.StudentEmail, TeacherEmail, _subject, 0.0,
+                                   data.Date, data.Description, data.Weight);
+                var inserted = await UserSession.GradeRepository.InsertGradeEntry(entry);
+                cellsByEmail[row.StudentEmail] = new GradeCell(inserted.Id, 0.0);
             }
 
             foreach (var row in Students)
-            {
                 if (cellsByEmail.TryGetValue(row.StudentEmail, out var cell))
                     row.AddCell(cell);
-            }
 
             Headers.Add(new ColumnHeaderState(data.Date, data.Description, data.Weight, OnEditRequested));
             ColumnsChanged?.Invoke();
         }
 
-        public DistributionState GetDistributionState()
+        public async Task<DistributionState> GetDistributionStateAsync()
         {
-            var allFinals = UserSession.GradeRepository.GetFinalGradesBySubject(SubjectId);
+            var allFinals = await UserSession.GradeRepository.GetFinalGradesBySubject(SubjectId);
             return new DistributionState(SubjectTitle, allFinals, null);
         }
 

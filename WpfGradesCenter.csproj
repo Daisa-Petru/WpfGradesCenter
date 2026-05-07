@@ -8,4 +8,9 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <!-- Remove the line below to fall back to the in-memory backend -->
+  <PropertyGroup Condition="true">
+    <DefineConstants>$(DefineConstants);USE_API</DefineConstants>
+  </PropertyGroup>
+
 </Project>

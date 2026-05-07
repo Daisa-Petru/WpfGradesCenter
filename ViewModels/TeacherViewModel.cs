@@ -3,7 +3,7 @@ using WpfGradesCenter.Models;
 
 namespace WpfGradesCenter.ViewModels
 {
-    //  Subject card shown in the teacher's main window ─
+    //  Subject card shown in the teacher's main window
 
     public class SubjectCardState
     {
@@ -22,42 +22,50 @@ namespace WpfGradesCenter.ViewModels
         }
     }
 
-    //  Teacher ViewModel ─
+    //  Teacher ViewModel
 
     public class TeacherViewModel
     {
         public string TeacherName { get; }
         public IReadOnlyList<SubjectCardState> Subjects { get; }
 
-        public event Action<ClassTableViewModel>? ClassTableRequested;
-        public event Action<DistributionState>?  DistributionRequested;
+        // View receives (subject, teacherEmail) and performs the async CreateAsync itself.
+        public event Action<Subject, string>? ClassTableRequested;
+        public event Action<DistributionState>? DistributionRequested;
 
-        public TeacherViewModel()
+        private TeacherViewModel(string name, IReadOnlyList<SubjectCardState> subjects)
         {
-            var teacher = (Teacher)UserSession.CurrentUser!;
-            TeacherName = teacher.Name;
-
-            Subjects = teacher.Subjects
-                .Select(s => BuildCard(s, teacher))
-                .ToList();
+            TeacherName = name;
+            Subjects    = subjects;
         }
 
-        private SubjectCardState BuildCard(Subject subject, Teacher teacher)
+        public static async Task<TeacherViewModel> CreateAsync()
         {
-            var studentCount = UserSession.UserRepository
-                .GetStudentEmailsBySubject(subject.Id).Count;
+            var teacher = (Teacher)UserSession.CurrentUser!;
 
-            var allFinals = UserSession.GradeRepository.GetFinalGradesBySubject(subject.Id);
+            // Late-bound reference: closures capture vmRef; it is set before any command fires.
+            TeacherViewModel? vmRef = null;
 
-            string subtitle = $"Year {subject.Year}  ·  {subject.Credits} credits  ·  {studentCount} students";
+            var cards = new List<SubjectCardState>();
+            foreach (var subject in teacher.Subjects)
+            {
+                var count     = (await UserSession.UserRepository.GetStudentEmailsBySubject(subject.Id)).Count;
+                var allFinals = await UserSession.GradeRepository.GetFinalGradesBySubject(subject.Id);
 
-            return new SubjectCardState(
-                subject.Title,
-                subtitle,
-                showDist: () => DistributionRequested?.Invoke(
-                    new DistributionState(subject.Title, allFinals, null)),
-                open: () => ClassTableRequested?.Invoke(
-                    new ClassTableViewModel(subject, teacher.Email)));
+                string subtitle  = $"Year {subject.Year}  ·  {subject.Credits} credits  ·  {count} students";
+                var capturedSubj = subject;
+
+                cards.Add(new SubjectCardState(
+                    subject.Title,
+                    subtitle,
+                    showDist: () => vmRef!.DistributionRequested?.Invoke(
+                        new DistributionState(capturedSubj.Title, allFinals, null)),
+                    open: () => vmRef!.ClassTableRequested?.Invoke(capturedSubj, teacher.Email)));
+            }
+
+            var vm = new TeacherViewModel(teacher.Name, cards);
+            vmRef = vm;
+            return vm;
         }
     }
 }

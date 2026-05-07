@@ -8,9 +8,13 @@ namespace WpfGradesCenter.Views
         public StudentWindow()
         {
             InitializeComponent();
-            var vm = new StudentViewModel();
+            Loaded += async (_, _) => await InitAsync();
+        }
 
-            // Open DistributionWindow modally whenever the VM requests it
+        private async Task InitAsync()
+        {
+            var vm = await StudentViewModel.CreateAsync();
+
             vm.DistributionRequested += state =>
             {
                 var win = new DistributionWindow(state) { Owner = this };

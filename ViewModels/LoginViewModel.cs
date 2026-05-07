@@ -47,7 +47,7 @@ namespace WpfGradesCenter.ViewModels
         /// Called by the View's code-behind, which extracts the password from PasswordBox
         /// and passes it here. This is the standard WPF pattern for PasswordBox.
         /// </summary>
-        public void TryLogin(string password)
+        public async Task TryLoginAsync(string password)
         {
             if (string.IsNullOrWhiteSpace(Email))
             {
@@ -60,7 +60,7 @@ namespace WpfGradesCenter.ViewModels
                 return;
             }
 
-            var user = UserSession.UserRepository.GetUserByEmail(Email.Trim());
+            var user = await UserSession.UserRepository.GetUserByEmail(Email.Trim());
 
             if (user is null || user.Password != password)
             {

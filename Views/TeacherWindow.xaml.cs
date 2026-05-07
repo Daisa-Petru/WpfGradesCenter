@@ -8,11 +8,17 @@ namespace WpfGradesCenter.Views
         public TeacherWindow()
         {
             InitializeComponent();
-            var vm = new TeacherViewModel();
+            Loaded += async (_, _) => await InitAsync();
+        }
 
-            vm.ClassTableRequested += classTableVm =>
+        private async Task InitAsync()
+        {
+            var vm = await TeacherViewModel.CreateAsync();
+
+            vm.ClassTableRequested += async (subject, teacherEmail) =>
             {
-                var win = new ClassTableWindow(classTableVm) { Owner = this };
+                var ctvm = await ClassTableViewModel.CreateAsync(subject, teacherEmail);
+                var win  = new ClassTableWindow(ctvm) { Owner = this };
                 win.ShowDialog();
             };
 

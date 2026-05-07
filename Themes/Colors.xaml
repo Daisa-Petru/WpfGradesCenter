@@ -8,7 +8,7 @@
     <Color x:Key="ColorGrayLight">#FFF8FAFC</Color>
     <Color x:Key="ColorGrayLighter">#FFF1F5F9</Color>
     <Color x:Key="ColorGrayMedium">#FFCBD5E0</Color>
-    <Color x:Key="ColorGrayDark">#FF64749B</Color> <!--this one produces an error. Why.-->
+    <Color x:Key="ColorGrayDark">#FF64749B</Color> 
     <Color x:Key="ColorGrayDarker">#FF475569</Color>
     <Color x:Key="ColorGrayMidDark">#FF94A3B8</Color>
     <Color x:Key="ColorText">#FF1E293B</Color>
@@ -34,7 +34,7 @@
     <Color x:Key="ColorBackground">White</Color>
     <Color x:Key="ColorBackgroundAlt">#FFF8FAFC</Color>
     <Color x:Key="ColorForeground">#FF1E293B</Color>
-    <Color x:Key="ColorForegroundMuted">#FF64749B</Color> <!--or this one-->
+    <Color x:Key="ColorForegroundMuted">#FF64749B</Color>
     <Color x:Key="ColorBorder">#FFE2E8F0</Color>
     <Color x:Key="ColorBorderDark">#FFCBD5E0</Color>
 
